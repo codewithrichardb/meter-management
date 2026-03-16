@@ -1,20 +1,33 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { MeterGroupDto } from './dto/meter-groups.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { MeterGroup } from './entities/meter-group.entity';
 
 @Injectable()
 export class MeterGroupsService {
-  private readonly meterGroups: MeterGroupDto[] = [
-    { id: 1, name: 'Main building', location: 'Main building' },
-    { id: 2, name: 'Secondary building', location: 'Main building' },
-    {
-      id: 3,
-      name: 'Tertiary building',
-      location: 'Main building',
-      description: 'Building 3',
-    },
-  ];
+  constructor(
+    @InjectRepository(MeterGroup)
+    private meteGroupRepository: Repository<MeterGroup>,
+  ) {}
 
-  findAll(): MeterGroupDto[] {
-    return this.meterGroups;
+  async create(meterGroupDto: MeterGroupDto) {
+    const newGroup = this.meteGroupRepository.create(meterGroupDto);
+    return await this.meteGroupRepository.save(newGroup);
+  }
+
+  async findAll(): Promise<MeterGroupDto[]> {
+    return await this.meteGroupRepository.find();
+  }
+
+  async findOne(id: number): Promise<MeterGroup> {
+    const group = await this.meteGroupRepository.findOneBy({ id });
+
+    if (!group) {
+      // throw new HttpException('Group not found', HttpStatus.NOT_FOUND);
+      throw new NotFoundException('Group not found');
+    }
+
+    return group;
   }
 }
